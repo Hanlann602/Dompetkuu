@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>(DASHBOARD SYSTEM v7.2 - AUTO RESET)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --vintage-dark: #0d0906;
+            --panel-bg: #140e0a;
+            --panel-border: rgba(224, 122, 62, 0.25);
+            --copper-glow: #ff7f32;
+            --text-vintage: #f5ebd5;
+        }
+
+        body {
+            background: radial-gradient(circle at center, #1a100a 0%, #080503 100%);
+            background-color: var(--vintage-dark);
+            color: var(--text-vintage);
+            font-family: 'Courier New', Courier, monospace;
+            text-rendering: optimizeSpeed;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.04), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.04));
+            z-index: 9999;
+            background-size: 100% 3px, 3px 100%;
+            pointer-events: none;
+        }
+
+        @keyframes crt-pulse {
+            0% { opacity: 0.98; text-shadow: 0 0 4px rgba(224, 122, 62, 0.4); }
+            50% { opacity: 1; text-shadow: 0 0 12px rgba(224, 122, 62, 0.8); }
+            100% { opacity: 0.98; text-shadow: 0 0 4px rgba(224, 122, 62, 0.4); }
+        }
+
+        .text-glow {
+            color: var(--copper-glow);
+            animation: crt-pulse 3s infinite;
+        }
+
+        .glass-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 10px;
+            box-shadow: 0 0 12px rgba(224, 122, 62, 0.03), inset 0 0 12px rgba(0,0,0,0.8);
+            contain: content;
+        }
+
+        .input-vintage {
+            background: #050302;
+            border: 1px solid var(--panel-border);
+            color: var(--copper-glow);
+            border-radius: 6px;
+            width: 100%;
+            padding: 10px 12px;
+            outline: none;
+        }
+
+        .input-vintage:focus {
+            border-color: var(--copper-glow);
+            box-shadow: 0 0 6px rgba(224, 122, 62, 0.3);
+        }
+
+        .btn-vintage {
+            background: linear-gradient(145deg, #bd5d24, #823a14);
+            color: #fff;
+            border: 1px solid #ff7f32;
+            padding: 10px 14px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            font-weight: bold;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+        }
+        
+        .btn-vintage:active {
+            transform: scale(0.98);
+        }
+
+        .hidden-system { display: none !important; }
+    </style>
+</head>
+<body class="p-3 sm:p-5 w-full max-w-6xl min-h-screen flex flex-col justify-center items-center">
+
+    <!-- 1. FORM REGISTER -->
+    <div id="registerScreen" class="w-full max-w-sm glass-panel p-6 text-center space-y-4 my-auto hidden-system">
+        <div>
+            <h1 class="text-lg font-black tracking-widest text-glow font-mono uppercase mb-1">[ INITIALIZE ACCOUNT ]</h1>
+            <p class="text-[10px] text-gray-500 font-mono">DAFTARKAN IDENTITAS MASTER BARU</p>
+        </div>
+        <hr class="border-gray-800/60">
+        <form id="registerForm" class="space-y-4">
+            <div class="text-left">
+                <label class="block text-[10px] uppercase text-gray-400 mb-1 font-bold tracking-wider">Nama Pengguna:</label>
+                <input type="text" id="regName" class="input-vintage font-mono text-sm" placeholder="Masukkan nama..." required autocomplete="off">
+            </div>
+            <div class="text-left">
+                <label class="block text-[10px] uppercase text-gray-400 mb-1 font-bold tracking-wider">Buat PIN (Wajib 4 Angka):</label>
+                <input type="password" id="regPin" class="input-vintage text-center text-lg tracking-[0.5em] font-bold" placeholder="••••" pattern="[0-9]{4}" inputmode="numeric" minlength="4" maxlength="4" required autocomplete="off">
+            </div>
+            <p id="regError" class="text-xs text-red-500 font-mono hidden-system">[ PIN HARUS 4 DIGIT ANGKA! ]</p>
+            <button type="submit" class="btn-vintage w-full">Simpan & Amankan</button>
+        </form>
+    </div>
+
+    <!-- 2. FORM LOGIN -->
+    <div id="loginScreen" class="w-full max-w-sm glass-panel p-6 text-center space-y-4 my-auto hidden-system">
+        <div>
+            <h1 class="text-lg font-black tracking-widest text-glow font-mono uppercase mb-1">[ SECURE ACCESS ]</h1>
+            <p id="loginWelcomeText" class="text-[11px] text-orange-300/80 font-mono uppercase"></p>
+        </div>
+        <hr class="border-gray-800/60">
+        <form id="loginForm" class="space-y-4">
+            <div>
+                <label class="block text-left text-[10px] uppercase text-gray-400 mb-1 font-bold tracking-wider">Masukkan PIN 4 Angka:</label>
+                <input type="password" id="loginPin" class="input-vintage text-center text-lg tracking-[0.5em] font-bold" placeholder="••••" pattern="[0-9]{4}" inputmode="numeric" minlength="4" maxlength="4" required autocomplete="off">
+            </div>
+            <p id="loginError" class="text-xs text-red-500 font-mono hidden-system">[ PIN SALAH! AKSES DITOLAK ]</p>
+            <button type="submit" class="btn-vintage w-full">Otorisasi Masuk</button>
+        </form>
+    </div>
+
+    <!-- 3. MAIN DASHBOARD CONTENT -->
+    <div id="mainDashboard" class="w-full hidden-system my-auto">
+        <nav class="flex justify-between items-center mb-5 glass-panel p-4">
+            <h1 class="text-base md:text-xl font-black tracking-wider font-mono text-glow italic uppercase flex flex-wrap items-center gap-1.5">
+                <span>(DASHBOARD)</span>
+                <span class="text-gray-500 font-normal text-xs md:text-sm not-italic font-sans border-l border-gray-800 pl-2 uppercase" id="dashboardUserTag"></span>
+            </h1>
+            <div class="flex items-center gap-2.5">
+                <span class="hidden sm:inline text-[9px] text-orange-400/70 border border-dashed border-orange-500/30 px-2 py-0.5 rounded font-mono tracking-widest uppercase">
+                    (v7.2-auto-reset)
+                </span>
+                <button onclick="logOutSystem()" class="text-xs text-gray-400 hover:text-red-400 font-mono transition-colors focus:outline-none">[LOGOUT]</button>
+            </div>
+        </nav>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div class="md:col-span-5 space-y-4">
+                <div class="glass-panel p-4">
+                    <h2 class="text-xs font-bold mb-3 flex items-center gap-2 text-gray-400 uppercase tracking-wider">
+                        <i class="fa-solid fa-wallet text-glow"></i> Dompet Harian
+                    </h2>
+                    <form id="formUtama" class="space-y-3">
+                        <select id="jenisUtama" class="input-vintage text-xs font-bold">
+                            <option value="masuk">Pemasukan (+)</option>
+                            <option value="keluar">Pengeluaran (-)</option>
+                        </select>
+                        <input type="text" id="nominalUtama" class="input-vintage text-lg font-bold text-center" placeholder="Rp 0" required autocomplete="off">
+                        <input type="text" id="ketUtama" class="input-vintage text-xs" placeholder="Keterangan..." required autocomplete="off">
+                        <div class="flex gap-2">
+                            <button type="submit" class="btn-vintage flex-1">Simpan</button>
+                            <button type="reset" class="text-xs px-2 text-gray-500 hover:text-gray-300">Reset</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="glass-panel p-4 border-t-2 border-t-yellow-600/50">
+                    <h2 class="text-xs font-bold mb-3 flex items-center gap-2 text-gray-400 uppercase tracking-wider">
+                        <i class="fa-solid fa-vault text-yellow-500"></i> Brankas Tabungan
+                    </h2>
+                    <form id="formTabungan" class="space-y-3">
+                        <input type="text" id="nominalTabungan" class="input-vintage text-lg font-bold text-center text-yellow-500" placeholder="Rp 0" required autocomplete="off">
+                        <input type="text" id="ketTabungan" class="input-vintage text-xs" placeholder="Alokasi tabungan..." required autocomplete="off">
+                        <button type="submit" class="btn-vintage w-full" style="background: linear-gradient(145deg, #856a21, #5c4811); border-color: #a17c1a;">Amankan di Brankas</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="md:col-span-7 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="glass-panel p-4 flex flex-col justify-between">
+                        <div>
+                            <p class="text-[9px] text-gray-400 uppercase tracking-widest">Sisa Kas Dompet</p>
+                            <h3 class="text-xl text-glow font-mono font-bold mt-1" id="saldoUtamaText">Rp 0</h3>
+                        </div>
+                        <div class="flex justify-between mt-3 text-[10px] border-t border-gray-800/60 pt-2 text-gray-400 font-mono">
+                            <div><i class="fa-solid fa-arrow-down text-green-500"></i> <span id="masukUtamaText">Rp 0</span></div>
+                            <div><i class="fa-solid fa-arrow-up text-red-500"></i> <span id="keluarUtamaText">Rp 0</span></div>
+                        </div>
+                    </div>
+                    <div class="glass-panel p-4 border-l-4 border-l-yellow-600 flex flex-col justify-center">
+                        <p class="text-[9px] text-gray-400 uppercase tracking-widest">Total Isi Brankas</p>
+                        <h3 class="text-xl text-yellow-500 font-mono font-bold mt-1" id="saldoTabunganText">Rp 0</h3>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="glass-panel p-3">
+                        <p class="text-[10px] text-gray-400 mb-1.5 uppercase font-bold tracking-wider"><i class="fa-solid fa-chart-line text-glow"></i> Jalur Dompet</p>
+                        <div class="relative h-24 w-full">
+                            <canvas id="chartUtama"></canvas>
+                        </div>
+                    </div>
+                    <div class="glass-panel p-3">
+                        <p class="text-[10px] text-gray-400 mb-1.5 uppercase font-bold tracking-wider"><i class="fa-solid fa-chart-line text-yellow-500"></i> Jalur Brankas</p>
+                        <div class="relative h-24 w-full">
+                            <canvas id="chartTabungan"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel p-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <h2 class="text-xs font-bold text-gray-400 uppercase tracking-wider">Papan Riwayat Jalan</h2>
+                        <button onclick="clearAllSystemData()" class="text-[9px] text-red-400/60 hover:text-red-400 border border-red-500/20 px-1.5 py-0.5 rounded font-mono focus:outline-none">
+                            [CLEAR ALL DATA]
+                        </button>
+                    </div>
+                    <div class="overflow-y-auto max-h-36 divide-y divide-gray-800/40 pr-1" id="logContainer">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // === AUTO RESET SYSTEM ===
+        // Ubah APP_VERSION ini tiap kali lo bikin perubahan struktur data di script
+        const APP_VERSION = "v7.2";
+        if (localStorage.getItem('app_version') !== APP_VERSION) {
+            console.log("Versi baru terdeteksi, reset database...");
+            localStorage.clear();
+            sessionStorage.clear();
+            localStorage.setItem('app_version', APP_VERSION);
+            window.location.reload();
+        }
+        // =========================
+
+        let userProfile = JSON.parse(localStorage.getItem('v71_clean_user')) || null;
+        let transaksiUtama = JSON.parse(localStorage.getItem('v71_clean_dompet')) || [];
+        let transaksiTabungan = JSON.parse(localStorage.getItem('v71_clean_brankas')) || [];
+
+        const registerScreen = document.getElementById('registerScreen');
+        const loginScreen = document.getElementById('loginScreen');
+        const mainDashboard = document.getElementById('mainDashboard');
+
+        let chartDompet = null;
+        let chartBrankas = null;
+
+        function manajemenOtorisasi() {
+            const statusSesi = sessionStorage.getItem('v71_clean_session');
+            
+            if (statusSesi === 'active' && userProfile) {
+                registerScreen.classList.add('hidden-system');
+                loginScreen.classList.add('hidden-system');
+                mainDashboard.classList.remove('hidden-system');
+                document.body.classList.remove('justify-center', 'items-center');
+                
+                document.getElementById('dashboardUserTag').innerText = `// USER: ${userProfile.name}`;
+                inisialisasiAplikasi();
+            } else if (!userProfile) {
+                registerScreen.classList.remove('hidden-system');
+                loginScreen.classList.add('hidden-system');
+                mainDashboard.classList.add('hidden-system');
+                document.body.classList.add('justify-center', 'items-center');
+            } else {
+                registerScreen.classList.add('hidden-system');
+                loginScreen.classList.remove('hidden-system');
+                mainDashboard.classList.add('hidden-system');
+                document.body.classList.add('justify-center', 'items-center');
+                document.getElementById('loginWelcomeText').innerText = `WELCOME BACK, ${userProfile.name}`;
+            }
+        }
+
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('regName').value.trim();
+            const pin = document.getElementById('regPin').value;
+            
+            if(/^\d{4}$/.test(pin) && name) {
+                document.getElementById('regError').classList.add('hidden-system');
+                userProfile = { name: name.toUpperCase(), pin };
+                localStorage.setItem('v71_clean_user', JSON.stringify(userProfile));
+                sessionStorage.setItem('v71_clean_session', 'active');
+                manajemenOtorisasi();
+            } else {
+                document.getElementById('regError').classList.remove('hidden-system');
+            }
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const inputPin = document.getElementById('loginPin').value;
+            
+            if(userProfile && inputPin === userProfile.pin) {
+                sessionStorage.setItem('v71_clean_session', 'active');
+                document.getElementById('loginError').classList.add('hidden-system');
+                manajemenOtorisasi();
+            } else {
+                document.getElementById('loginError').classList.remove('hidden-system');
+                document.getElementById('loginPin').value = '';
+            }
+        });
+
+        function logOutSystem() {
+            if(chartDompet) { chartDompet.destroy(); chartDompet = null; }
+            if(chartBrankas) { chartBrankas.destroy(); chartBrankas = null; }
+            
+            sessionStorage.removeItem('v71_clean_session');
+            
+            mainDashboard.classList.add('hidden-system');
+            document.body.classList.add('justify-center', 'items-center');
+            
+            if (userProfile) {
+                loginScreen.classList.remove('hidden-system');
+                document.getElementById('loginWelcomeText').innerText = `WELCOME BACK, ${userProfile.name}`;
+            } else {
+                registerScreen.classList.remove('hidden-system');
+            }
+            
+            window.location.reload();
+        }
+
+        const idrFormatter = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 });
+        const formatRp = (num) => idrFormatter.format(num);
+        const parseRp = (str) => parseInt(str.replace(/[^0-9]/g, ''), 10) || 0;
+
+        function aktifkanInputRupiah(el) {
+            el.addEventListener('input', function() {
+                let purifikasi = this.value.replace(/\D/g, '');
+                if (purifikasi) {
+                    let formatted = 'Rp ' + purifikasi.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+                    if(this.value !== formatted) this.value = formatted;
+                } else {
+                    this.value = '';
+                }
+            });
+        }
+        aktifkanInputRupiah(document.getElementById('nominalUtama'));
+        aktifkanInputRupiah(document.getElementById('nominalTabungan'));
+
+        function bikinTimestamp() {
+            const d = new Date();
+            const opsi = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
+            return d.toLocaleDateString('id-ID', opsi).replace(/\./g, ':');
+        }
+
+        document.getElementById('formUtama').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const jenis = document.getElementById('jenisUtama').value;
+            const nominal = parseRp(document.getElementById('nominalUtama').value);
+            const ket = document.getElementById('ketUtama').value;
+            if(nominal <= 0) return;
+
+            transaksiUtama.push({ id: Date.now(), jenis, nominal, ket, waktu: bikinTimestamp() });
+            localStorage.setItem('v71_clean_dompet', JSON.stringify(transaksiUtama));
+            this.reset();
+            prosesDanRenderAplikasi();
+        });
+
+        document.getElementById('formTabungan').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const nominal = parseRp(document.getElementById('nominalTabungan').value);
+            const ket = document.getElementById('ketTabungan').value;
+            if(nominal <= 0) return;
+
+            transaksiTabungan.push({ id: Date.now(), nominal, ket, waktu: bikinTimestamp() });
+            localStorage.setItem('v71_clean_brankas', JSON.stringify(transaksiTabungan));
+            this.reset();
+            prosesDanRenderAplikasi();
+        });
+
+        function eliminasiData(id, area) {
+            if(area === 'u') {
+                transaksiUtama = transaksiUtama.filter(t => t.id !== id);
+                localStorage.setItem('v71_clean_dompet', JSON.stringify(transaksiUtama));
+            } else {
+                transaksiTabungan = transaksiTabungan.filter(t => t.id !== id);
+                localStorage.setItem('v71_clean_brankas', JSON.stringify(transaksiTabungan));
+            }
+            prosesDanRenderAplikasi();
+        }
+
+        function clearAllSystemData() {
+            if(confirm("Format total database sistem? Semua akun dan data transaksi akan terhapus.")) {
+                localStorage.clear();
+                sessionStorage.clear();
+                window.location.reload();
+            }
+        }
+
+        function inisialisasiGrafikAwal() {
+            Chart.defaults.color = '#8f7e6d';
+            Chart.defaults.font.family = 'Courier New';
+
+            const configDasar = {
+                type: 'line',
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    elements: { point: { radius: 0, hoverRadius: 3 }, line: { borderWidth: 1, tension: 0.1 } },
+                    scales: { x: { display: false }, y: { display: false } },
+                    plugins: { legend: { display: false } }
+                }
+            };
+
+            chartDompet = new Chart(document.getElementById('chartUtama').getContext('2d'), {
+                ...configDasar,
+                data: { labels: [0], datasets: [{ data: [0], borderColor: '#ff7f32', backgroundColor: 'rgba(255, 127, 50, 0.02)', fill: true }] }
+            });
+
+            chartBrankas = new Chart(document.getElementById('chartTabungan').getContext('2d'), {
+                ...configDasar,
+                data: { labels: [0], datasets: [{ data: [0], borderColor: '#eab308', backgroundColor: 'rgba(234, 179, 8, 0.02)', fill: true }] }
+            });
+        }
+
+        function prosesDanRenderAplikasi() {
+            let inU = 0, outU = 0;
+            transaksiUtama.forEach(t => t.jenis === 'masuk' ? inU += t.nominal : outU += t.nominal);
+            let sisaDompet = inU - outU;
+
+            let sisaTabungan = 0;
+            transaksiTabungan.forEach(t => sisaTabungan += t.nominal);
+
+            document.getElementById('saldoUtamaText').innerText = formatRp(sisaDompet);
+            document.getElementById('masukUtamaText').innerText = "+ " + formatRp(inU);
+            document.getElementById('keluarUtamaText').innerText = "- " + formatRp(outU);
+            document.getElementById('saldoTabunganText').innerText = formatRp(sisaTabungan);
+
+            const logBox = document.getElementById('logContainer');
+            logBox.innerHTML = '';
+
+            let dataGabung = [
+                ...transaksiUtama.map(t => ({...t, grup: 'u'})),
+                ...transaksiTabungan.map(t => ({...t, grup: 't', jenis: 'masuk'}))
+            ].sort((a,b) => b.id - a.id);
+
+            if(dataGabung.length === 0) {
+                logBox.innerHTML = `<p class="text-center text-gray-600 text-[10px] py-4 font-mono">[ DAFTAR REKORD KOSONG ]</p>`;
+            }
+
+            dataGabung.forEach(t => {
+                const cekTab = t.grup === 't';
+                const cekMasuk = t.jenis === 'masuk';
+                logBox.innerHTML += `
+                    <div class="flex justify-between items-center py-2 text-xs font-mono">
+                        <div class="truncate pr-2">
+                            <p class="font-bold truncate">${t.ket} <span class="text-[9px] text-gray-500 font-normal">(${cekTab ? 'Brankas' : 'Dompet'})</span></p>
+                            <p class="text-[9px] text-gray-500">${t.waktu}</p>
+                        </div>
+                        <div class="flex items-center gap-2.5 flex-shrink-0">
+                            <span class="font-bold ${cekTab ? 'text-yellow-500' : (cekMasuk ? 'text-green-400' : 'text-red-400')}">
+                                ${cekMasuk || cekTab ? '+' : '-'} ${formatRp(t.nominal)}
+                            </span>
+                            <button onclick="eliminasiData(${t.id}, '${t.grup}')" class="text-gray-600 hover:text-red-400 focus:outline-none"><i class="fa-solid fa-trash text-[10px]"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            let acuanU = 0;
+            let barisU = transaksiUtama.map(t => acuanU = (t.jenis === 'masuk') ? acuanU + t.nominal : acuanU - t.nominal);
+            if(barisU.length === 0) barisU = [0];
+
+            let acuanT = 0;
+            let barisT = transaksiTabungan.map(t => acuanT += t.nominal);
+            if(barisT.length === 0) barisT = [0];
+
+            if(chartDompet && chartBrankas) {
+                chartDompet.data.labels = barisU.map((_, i) => i);
+                chartDompet.data.datasets[0].data = barisU;
+                chartDompet.update('active');
+
+                chartBrankas.data.labels = barisT.map((_, i) => i);
+                chartBrankas.data.datasets[0].data = barisT;
+                chartBrankas.update('active');
+            }
+        }
+
+        function inisialisasiAplikasi() {
+            if(!chartDompet || !chartBrankas) {
+                inisialisasiGrafikAwal();
+            }
+            prosesDanRenderAplikasi();
+        }
+
+        manajemenOtorisasi();
+    </script>
+</body>
+</html>
